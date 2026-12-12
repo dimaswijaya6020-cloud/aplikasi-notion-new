@@ -1,0 +1,8 @@
+{
+  "appId": "com.catatan.harian",
+  "appName": "Catatan Harian",
+  "webDir": "www",
+  "plugins": {
+    "CapacitorHttp": { "enabled": true }
+  }
+}

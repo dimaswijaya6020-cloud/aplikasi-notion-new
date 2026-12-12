@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Catatan Harian</title>
+<meta name="claude:search" content="Aplikasi catatan dan checklist harian bergaya Notion. Pengguna menulis blok teks, judul, daftar poin, checklist dengan bar progres, dan tabel yang bisa diedit, dengan kalender harian, sinkron Google Kalender, ekspor Excel, serta gambar dan dokumen. Tampilan minimalis dengan tema gelap dan terang yang bisa diganti. Mirip Notion atau aplikasi to-do sederhana.">
+
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{color-scheme:light;--bg:#fff;--fg:#2f2f2c;--mut:#9a9a95;--line:#e7e7e4;--side:#f6f6f4;--hov:#ececE9;--acc:#0f766e}
+[data-theme=dark]{color-scheme:dark;--bg:#191919;--fg:#e8e8e5;--mut:#8a8a86;--line:#303030;--side:#212121;--hov:#2b2b2b;--acc:#5eead4}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--fg);font:16px/1.6 ui-sans-serif,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;transition:background .2s,color .2s}
+button{font:inherit;cursor:pointer}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top,0px)) 12px 8px;background:var(--bg);border-bottom:1px solid var(--line)}
+.ib{border:0;background:none;color:var(--fg);font-size:20px;width:40px;height:40px;border-radius:8px}
+.ib:active{background:var(--hov)}
+#prog{flex:1;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mut)}
+#bar{flex:1;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+#bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+main{max-width:720px;margin:0 auto;padding:20px 16px calc(96px + env(safe-area-inset-bottom,0px))}
+#title{width:100%;border:0;outline:0;background:none;color:var(--fg);font-family:inherit;font-size:30px;font-weight:700;line-height:1.25;margin-bottom:12px}
+#title::placeholder{color:var(--mut)}
+.blk{display:flex;align-items:flex-start;gap:8px;padding:2px 0}
+.txt{flex:1;min-width:0;outline:0;padding:2px 0;white-space:pre-wrap;word-break:break-word}
+.txt:empty:before{content:attr(data-ph);color:var(--mut);pointer-events:none}
+.h1 .txt{font-size:26px;font-weight:700;line-height:1.3;margin-top:14px}
+.h2 .txt{font-size:20px;font-weight:600;margin-top:10px}
+.todo input{flex:none;width:20px;height:20px;margin:5px 0 0;accent-color:var(--acc)}
+.todo.done .txt{text-decoration:line-through;color:var(--mut)}
+.dot{flex:none;width:20px;text-align:center}
+.x{flex:none;border:0;background:none;color:var(--mut);opacity:.45;font-size:18px;width:28px;height:28px;border-radius:6px}
+.x:active{background:var(--hov)}
+hr{flex:1;border:0;border-top:1px solid var(--line);margin:14px 0}
+.tbox{flex:1;min-width:0;margin:6px 0}
+.tscroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+td{border:1px solid var(--line);padding:6px 10px;min-width:110px;outline:0;vertical-align:top;white-space:pre-wrap}
+td.th{background:var(--side);font-weight:600}
+td:focus{box-shadow:inset 0 0 0 2px var(--acc)}
+.tbar{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.tbar button{border:1px solid var(--line);background:none;color:var(--mut);border-radius:6px;padding:3px 10px;font-size:13px}
+#tools{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;gap:6px;overflow-x:auto;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--line)}
+#tools button{flex:none;border:1px solid var(--line);background:var(--side);color:var(--fg);border-radius:8px;padding:8px 12px;font-size:14px}
+#ov{position:fixed;inset:0;background:#0006;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
+#dr{position:fixed;top:0;bottom:0;left:0;width:min(88vw,320px);background:var(--side);transform:translateX(-100%);transition:transform .2s;z-index:10;display:flex;flex-direction:column;gap:4px;padding:calc(12px + env(safe-area-inset-top,0px)) 8px 12px;overflow-y:auto}
+body.open #dr{transform:none}
+body.open #ov{opacity:1;pointer-events:auto}
+#dr h2{font-size:14px;margin:6px 10px;color:var(--mut);font-weight:600}
+.add{border:0;background:none;color:var(--fg);text-align:left;padding:10px;border-radius:8px}
+.add:active,.pg button.t:active{background:var(--hov)}
+.pg{display:flex;align-items:center;border-radius:8px}
+.pg.on{background:var(--hov)}
+.pg button.t{flex:1;min-width:0;border:0;background:none;color:var(--fg);text-align:left;padding:10px;border-radius:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#calh{display:flex;align-items:center;justify-content:space-between;padding:0 2px;text-transform:capitalize}
+#cal{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;padding:0 4px 6px;text-align:center}
+#cal span{font-size:12px;color:var(--mut)}
+#cal button{position:relative;border:0;background:none;color:var(--fg);height:36px;border-radius:8px;font-size:14px}
+#cal button.t{box-shadow:inset 0 0 0 1.5px var(--acc)}
+#cal button.on{background:var(--acc);color:var(--bg)}
+#cal button.n:after,#cal button.e:before{content:"";position:absolute;bottom:3px;width:4px;height:4px;border-radius:50%}
+#cal button.n:after{left:calc(50% + 1px);background:var(--acc)}
+#cal button.e:before{left:calc(50% - 5px);box-shadow:inset 0 0 0 1px var(--acc)}
+#cal button.on:after{background:var(--bg)}
+#cal button.on:before{box-shadow:inset 0 0 0 1px var(--bg)}
+.sw{display:flex;gap:10px;align-items:center;padding:8px 10px;font-size:14px}
+.sw input{width:18px;height:18px;accent-color:var(--acc)}
+#gbox{display:none}#gbox.on{display:block}
+#gurl{display:block;margin:0 8px 4px;width:calc(100% - 16px);padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);font-size:13px}
+#gst{font-size:12px;color:var(--mut);padding:2px 10px 6px}
+details{font-size:12px;color:var(--mut);padding:0 10px}
+details ol{padding-left:18px;margin:6px 0}
+.blk.g{border-left:3px solid var(--acc);padding-left:8px}
+.im{min-width:0;max-width:calc(100% - 36px);height:auto;border-radius:8px}
+.fl{flex:1;min-width:0;text-align:left;border:1px solid var(--line);background:var(--side);color:var(--fg);border-radius:8px;padding:10px 12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(72px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
+</style>
+</head>
+<body>
+<header>
+  <button class="ib" id="menu" aria-label="Buka halaman">☰</button>
+  <div id="prog"><span id="pt"></span><div id="bar"><i></i></div></div>
+  <button class="ib" id="theme" aria-label="Ganti tema"></button>
+</header>
+<main>
+  <input id="title" placeholder="Tanpa judul" enterkeyhint="next">
+  <div id="editor"></div>
+</main>
+<nav id="tools"></nav>
+<div id="ov"></div>
+<aside id="dr">
+  <div id="calh"><button class="ib" id="pm" aria-label="Bulan sebelumnya">‹</button><b id="cm"></b><button class="ib" id="nm" aria-label="Bulan berikutnya">›</button></div>
+  <div id="cal"></div>
+  <button class="add" id="today">📅 Buka catatan hari ini</button>
+  <h2>Halaman</h2>
+  <button class="add" id="addPage">＋ Halaman baru</button>
+  <div id="list"></div>
+  <h2>Google Kalender</h2>
+  <label class="sw"><input type="checkbox" id="gon"> Masukkan jadwal ke catatan harian</label>
+  <div id="gbox">
+    <input id="gurl" placeholder="Alamat rahasia iCal" autocomplete="off" spellcheck="false">
+    <button class="add" id="gsync">↻ Sinkronkan sekarang</button>
+    <div id="gst"></div>
+    <details><summary>Cara mendapat alamat iCal</summary><ol><li>Buka calendar.google.com di browser.</li><li>Setelan, pilih kalender kamu, lalu Integrasikan kalender.</li><li>Salin “Alamat rahasia dalam format iCal” dan tempel di kolom di atas.</li></ol>Alamat ini rahasia dan hanya disimpan di HP kamu.</details>
+  </div>
+  <h2>Data</h2>
+  <button class="add" id="exp">⬇ Ekspor semua ke Excel</button>
+</aside>
+<input type="file" id="pick" hidden>
+<div id="toast"></div>
+<script>
+const $=s=>document.querySelector(s),uid=()=>Math.random().toString(36).slice(2,9),LS='catatan_harian_v1';
+const PH={text:'Ketik sesuatu…',h1:'Judul besar',h2:'Sub judul',todo:'Tugas',bullet:'Daftar'};
+const TXT=['text','h1','h2','todo','bullet'];
+const mk=(type,text='')=>{const o={id:uid(),type,text,checked:false};if(type==='table')o.rows=[['Kolom 1','Kolom 2','Kolom 3'],['','',''],['','','']];return o};
+let S=null,active=null;
+try{S=JSON.parse(localStorage.getItem(LS))}catch(e){}
+if(!S||!S.pages||!S.pages.length){
+  S={theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light',pages:[],cur:null};
+  S.pages.push({id:uid(),title:'Selamat datang',blocks:[mk('h2','Catatan ala Notion'),mk('text','Ketuk untuk menulis. Enter membuat baris baru; gunakan tombol di bawah untuk checklist, tabel, dan judul.'),mk('todo','Contoh tugas'),mk('table')]});
+  S.cur=S.pages[0].id;
+}
+S.g=S.g||{on:false,url:''};S.ev=S.ev||{};
+const save=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}};
+//#pure
+const p2=n=>String(n).padStart(2,'0'),key=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
+const crcT=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc=u=>{let c=-1;for(const b of u)c=crcT[(c^b)&255]^(c>>>8);return(c^-1)>>>0};
+function zip(files){
+  const E=new TextEncoder(),out=[],cd=[];let off=0;
+  const w=a=>{const b=[];a.forEach(([v,n])=>{for(let i=0;i<n;i++)b.push((v>>>(8*i))&255)});return new Uint8Array(b)};
+  files.forEach(([n,s])=>{
+    const nb=E.encode(n),d=E.encode(s),m=[[20,2],[0x800,2],[0,2],[0,2],[0x21,2],[crc(d),4],[d.length,4],[d.length,4],[nb.length,2],[0,2]];
+    out.push(w([[0x04034b50,4],...m]),nb,d);
+    cd.push(w([[0x02014b50,4],[20,2],...m,[0,2],[0,2],[0,2],[0,4],[off,4]]),nb);
+    off+=30+nb.length+d.length;
+  });
+  const csz=cd.reduce((a,b)=>a+b.length,0);
+  return new Blob([...out,...cd,w([[0x06054b50,4],[0,2],[0,2],[files.length,2],[files.length,2],[csz,4],[off,4],[0,2]])],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+const esc=s=>String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const col=i=>(i>25?String.fromCharCode(64+(i/26|0)):'')+String.fromCharCode(65+i%26);
+function xlsx(rows){
+  const X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',R='http://schemas.openxmlformats.org/';
+  const sd=rows.map((r,i)=>`<row r="${i+1}">`+r.map((v,j)=>v===''?'':`<c r="${col(j)}${i+1}" t="inlineStr"><is><t xml:space="preserve">${esc(v)}</t></is></c>`).join('')+'</row>').join('');
+  return zip([
+    ['[Content_Types].xml',X+`<Types xmlns="${R}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>`],
+    ['_rels/.rels',X+`<Relationships xmlns="${R}package/2006/relationships"><Relationship Id="rId1" Type="${R}officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ['xl/workbook.xml',X+`<workbook xmlns="${R}spreadsheetml/2006/main" xmlns:r="${R}officeDocument/2006/relationships"><sheets><sheet name="Catatan" sheetId="1" r:id="rId1"/></sheets></workbook>`],
+    ['xl/_rels/workbook.xml.rels',X+`<Relationships xmlns="${R}package/2006/relationships"><Relationship Id="rId1" Type="${R}officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>`],
+    ['xl/worksheets/sheet1.xml',X+`<worksheet xmlns="${R}spreadsheetml/2006/main"><cols><col min="1" max="1" width="13" customWidth="1"/><col min="2" max="2" width="30" customWidth="1"/><col min="3" max="4" width="14" customWidth="1"/><col min="5" max="5" width="60" customWidth="1"/></cols><sheetData>${sd}</sheetData></worksheet>`]
+  ]);
+}
+function parseICS(t,from,to){
+  const pd=v=>{const m=(v||'').match(/^(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d)(\d\d)(Z)?)?/);return m?{d:m[7]?new Date(Date.UTC(+m[1],m[2]-1,+m[3],+m[4],+m[5])):new Date(+m[1],m[2]-1,+m[3],+(m[4]||0),+(m[5]||0)),all:!m[4]}:null};
+  const un=s=>(s||'').replace(/\\n/gi,' ').replace(/\\([,;\\])/g,'$1').trim();
+  const A=t.replace(/\r?\n[ \t]/g,'').split('BEGIN:VEVENT').slice(1).map(b=>{
+    const L=b.split('END:VEVENT')[0].split(/\r?\n/).map(l=>{const i=l.indexOf(':');return[l.slice(0,i),l.slice(i+1)]});
+    const g=n=>(L.find(x=>x[0]===n||x[0].startsWith(n+';'))||[])[1];
+    return{u:g('UID'),s:pd(g('DTSTART')),e:pd(g('DTEND')),sum:un(g('SUMMARY'))||'(Tanpa judul)',rr:g('RRULE'),rid:pd(g('RECURRENCE-ID')),x:g('STATUS')==='CANCELLED',
+      ex:L.filter(x=>x[0].startsWith('EXDATE')).flatMap(x=>x[1].split(',').map(pd)).filter(Boolean).map(o=>key(o.d))};
+  });
+  const ov=new Set(A.filter(e=>e.rid).map(e=>e.u+'|'+key(e.rid.d))),out={},fk=key(from),tk=key(to),hm=x=>x.toTimeString().slice(0,5);
+  const add=(e,d)=>{const k=key(d);if(k<fk||k>tk)return;
+    const tm=e.s.all?'':hm(d)+(e.e&&!e.e.all?'–'+hm(new Date(+d+(e.e.d-e.s.d))):'');
+    (out[k]=out[k]||[]).push({tm,s:e.sum})};
+  A.filter(e=>e.s&&!e.x).forEach(e=>{
+    if(!e.rr){add(e,e.s.d);return}
+    const R=Object.fromEntries(e.rr.split(';').map(x=>x.split('='))),iv=+R.INTERVAL||1,cnt=+R.COUNT||1e9,u=R.UNTIL&&pd(R.UNTIL),ut=u?(u.all?new Date(+u.d+864e5):u.d):to,
+      WD=['SU','MO','TU','WE','TH','FR','SA'],bd=R.BYDAY&&R.BYDAY.split(',').map(x=>WD.indexOf(x.slice(-2))),s=e.s.d,f=R.FREQ;
+    let n=0;
+    for(let c=new Date(s);c<=ut&&c<=to&&n<cnt;c.setDate(c.getDate()+1)){
+      const dd=Math.round((c-s)/864e5);
+      const ok=f==='DAILY'?dd%iv===0:f==='WEEKLY'?(Math.floor(dd/7)%iv===0&&(bd?bd.includes(c.getDay()):c.getDay()===s.getDay())):f==='MONTHLY'?(c.getDate()===s.getDate()&&((c.getFullYear()-s.getFullYear())*12+c.getMonth()-s.getMonth())%iv===0):f==='YEARLY'?(c.getDate()===s.getDate()&&c.getMonth()===s.getMonth()&&(c.getFullYear()-s.getFullYear())%iv===0):false;
+      if(ok){n++;const k=key(c);if(!e.ex.includes(k)&&!ov.has(e.u+'|'+k))add(e,new Date(c))}
+    }
+  });
+  Object.keys(out).forEach(k=>out[k]=out[k].sort((a,b)=>a.tm.localeCompare(b.tm)).map(x=>(x.tm?x.tm+' ':'')+x.s));
+  return out;
+}
+//#end
+let cal={y:new Date().getFullYear(),m:new Date().getMonth()},lastDay=key(new Date());
+const DB=new Promise((ok,no)=>{const r=indexedDB.open('catatan_files',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const idb=(m,...a)=>DB.then(d=>new Promise((ok,no)=>{const q=d.transaction('f',m==='get'?'readonly':'readwrite').objectStore('f')[m](...a);q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}));
+function toast(m){const t=$('#toast');t.textContent=m;t.style.opacity=1;clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.opacity=0,2600)}
+const fmt=n=>n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
+async function saveBlob(name,blob){
+  name=name.replace(/[\\/:*?"<>|]/g,'_');
+  const C=window.Capacitor,P=C&&C.Plugins;
+  if(C&&C.isNativePlatform&&C.isNativePlatform()&&P&&P.Filesystem&&P.Share){
+    const b64=await new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result.split(',')[1]);f.onerror=no;f.readAsDataURL(blob)});
+    const w=await P.Filesystem.writeFile({path:name,data:b64,directory:'CACHE'});
+    await P.Share.share({title:name,url:w.uri});
+  }else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove()}
+}
+const TL={text:'Teks',h1:'Judul',h2:'Sub judul',todo:'Checklist',bullet:'Daftar',image:'Gambar',file:'Dokumen'};
+function rows(){
+  const R=[['Tanggal','Halaman','Jenis','Status','Isi']];
+  [...S.pages].sort((a,b)=>(a.date||'9').localeCompare(b.date||'9')).forEach(p=>p.blocks.forEach(b=>{
+    const h=[p.date||'',p.title||'Tanpa judul'];
+    if(b.type==='table')b.rows.forEach(r=>R.push([...h,'Tabel','',...r]));
+    else if(b.type!=='divider')R.push([...h,b.g?'Jadwal Google':TL[b.type],b.type==='todo'?(b.checked?'Selesai':'Belum'):'',b.fid?b.name:(b.g?b.text.slice(3):b.text)]);
+  }));
+  return R;
+}
+function shrink(f){return new Promise(ok=>{const u=URL.createObjectURL(f),i=new Image();i.onload=()=>{const s=Math.min(1,1400/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*s;c.height=i.height*s;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);c.toBlob(b=>{URL.revokeObjectURL(u);ok(b||f)},'image/jpeg',.82)};i.onerror=()=>ok(f);i.src=u})}
+function addFile(kind){
+  const pick=$('#pick');pick.accept=kind==='image'?'image/*':'*/*';
+  pick.onchange=async()=>{
+    const f=pick.files[0];pick.value='';if(!f)return;
+    try{
+      const blob=kind==='image'?await shrink(f):f,id=uid()+uid();
+      await idb('put',blob,id);
+      const bl=mk(kind);bl.fid=id;bl.name=f.name;bl.size=blob.size;
+      insert(bl,active);
+    }catch(e){toast('Gagal menyimpan file')}
+  };
+  pick.click();
+}
+function applyEvents(p){
+  if(!p.date||!S.g.on||!S.win||p.date<S.win[0]||p.date>S.win[1])return;
+  const old=p.blocks.filter(b=>b.g),ev=(S.ev[p.date]||[]).map(s=>{const t='📅 '+s,o=old.find(b=>b.text===t),b=mk('todo',t);b.g=1;b.checked=!!(o&&o.checked);return b});
+  p.blocks=[...ev,...p.blocks.filter(b=>!b.g)];
+}
+const setSt=m=>{$('#gst').textContent=m};
+async function sync(){
+  if(!S.g.on)return;
+  if(!S.g.url)return setSt('Tempel alamat rahasia iCal Google Kalender terlebih dahulu.');
+  setSt('Menyinkronkan…');
+  try{
+    const r=await fetch(S.g.url.replace(/^webcal:/i,'https:'));
+    if(!r.ok)throw 0;
+    const txt=await r.text();if(!/BEGIN:VCALENDAR/.test(txt))throw 0;
+    const from=new Date(),to=new Date();from.setDate(from.getDate()-60);to.setDate(to.getDate()+365);
+    S.ev=parseICS(txt,from,to);S.win=[key(from),key(to)];S.g.at=Date.now();
+    S.pages.forEach(applyEvents);save();
+    const ae=document.activeElement;ae&&(ae.isContentEditable||ae.tagName==='INPUT')?renderCal():render();
+    setSt('Tersinkron '+new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})+' · '+Object.values(S.ev).reduce((a,b)=>a+b.length,0)+' jadwal');
+  }catch(e){setSt('Gagal menyinkronkan. Periksa alamat iCal dan koneksi internet. Sinkronisasi hanya berjalan di aplikasi Android.')}
+}
+const gui=()=>{$('#gon').checked=S.g.on;$('#gbox').classList.toggle('on',S.g.on);$('#gurl').value=S.g.url||''};
+const hasNote=p=>p.blocks.some(b=>!b.g&&!['Prioritas hari ini','Catatan'].includes(b.text)&&(b.text||b.fid||(b.rows&&b.rows.flat().some(x=>x))));
+function renderCal(){
+  const by={};S.pages.forEach(p=>{if(p.date)by[p.date]=p});
+  const cur=page().date,tk=key(new Date()),c=$('#cal');c.innerHTML='';
+  $('#cm').textContent=new Date(cal.y,cal.m,1).toLocaleDateString('id-ID',{month:'long',year:'numeric'});
+  'SSRKJSM'.split('').forEach(d=>{const s=document.createElement('span');s.textContent=d;c.appendChild(s)});
+  const off=(new Date(cal.y,cal.m,1).getDay()+6)%7,n=new Date(cal.y,cal.m+1,0).getDate();
+  for(let i=0;i<off;i++)c.appendChild(document.createElement('span'));
+  for(let d=1;d<=n;d++){
+    const k=cal.y+'-'+p2(cal.m+1)+'-'+p2(d),b=document.createElement('button'),p=by[k];
+    b.textContent=d;b.className=(k===tk?'t ':'')+(k===cur?'on ':'')+(p&&hasNote(p)?'n ':'')+(S.g.on&&(S.ev[k]||[]).length?'e':'');
+    b.onclick=()=>openDate(k);c.appendChild(b);
+  }
+}
+function openDate(k){
+  let p=S.pages.find(x=>x.date===k);
+  if(!p){const [y,m,d]=k.split('-').map(Number);
+    p={id:uid(),date:k,title:new Date(y,m-1,d).toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'}),blocks:[mk('h2','Prioritas hari ini'),mk('todo'),mk('todo'),mk('todo'),mk('h2','Catatan'),mk('text')]};
+    S.pages.unshift(p)}
+  S.cur=p.id;applyEvents(p);cal={y:+k.slice(0,4),m:+k.slice(5,7)-1};save();render();closeDrawer();
+}
+const page=()=>S.pages.find(p=>p.id===S.cur)||S.pages[0];
+const ce=el=>{try{el.contentEditable='plaintext-only'}catch(e){el.contentEditable='true'}};
+const closeDrawer=()=>document.body.classList.remove('open');
+
+function applyTheme(){
+  document.documentElement.dataset.theme=S.theme;
+  $('#theme').textContent=S.theme==='dark'?'☀️':'🌙';
+  $('meta[name=theme-color]').content=S.theme==='dark'?'#191919':'#ffffff';
+}
+function focusBlock(id){
+  const t=document.querySelector(`.blk[data-id="${id}"] .txt`);if(!t)return;
+  t.focus();const r=document.createRange();r.selectNodeContents(t);r.collapse(false);
+  const s=getSelection();s.removeAllRanges();s.addRange(r);
+}
+function insert(bl,afterId){
+  const a=page().blocks,i=a.findIndex(x=>x.id===afterId),pos=i<0?a.length:i+1;
+  a.splice(pos,0,bl);
+  if(['table','divider','image','file'].includes(bl.type)&&a[pos+1]===undefined)a.push(mk('text'));
+  save();render();focusBlock(bl.id);
+}
+function removeBlock(id,focus=true){
+  const a=page().blocks,i=a.findIndex(x=>x.id===id),[rm]=a.splice(i,1);if(rm&&rm.fid)idb('delete',rm.fid).catch(()=>{});
+  if(!a.length)a.push(mk('text'));
+  save();render();if(focus)focusBlock(a[Math.max(0,i-1)].id);
+}
+function convert(bl,type){bl.type=type;save();render();focusBlock(bl.id)}
+
+function tableEl(bl){
+  const box=document.createElement('div');box.className='tbox';
+  const sc=document.createElement('div');sc.className='tscroll';
+  const tb=document.createElement('table');
+  bl.rows.forEach((r,i)=>{const tr=tb.insertRow();r.forEach((v,j)=>{
+    const c=tr.insertCell();ce(c);c.textContent=v;if(!i)c.classList.add('th');
+    c.onfocus=()=>active=bl.id;
+    c.oninput=()=>{bl.rows[i][j]=c.textContent;save()};
+  })});
+  sc.appendChild(tb);box.appendChild(sc);
+  const bar=document.createElement('div');bar.className='tbar';
+  [['+ Baris',()=>bl.rows.push(bl.rows[0].map(()=>''))],
+   ['+ Kolom',()=>bl.rows.forEach((r,i)=>r.push(i?'':'Kolom '+(r.length+1)))],
+   ['− Baris',()=>{if(bl.rows.length>2)bl.rows.pop()}],
+   ['− Kolom',()=>{if(bl.rows[0].length>1)bl.rows.forEach(r=>r.pop())}]
+  ].forEach(([l,f])=>{const x=document.createElement('button');x.textContent=l;x.onclick=()=>{f();save();render()};bar.appendChild(x)});
+  box.appendChild(bar);return box;
+}
+function blockEl(bl){
+  const w=document.createElement('div');
+  w.className='blk '+bl.type+(bl.type==='todo'&&bl.checked?' done':'');w.dataset.id=bl.id;
+  if(bl.type==='divider')w.appendChild(document.createElement('hr'));
+  else if(bl.type==='table')w.appendChild(tableEl(bl));
+  else if(bl.type==='image'){
+    const im=document.createElement('img');im.className='im';im.alt=bl.name||'';
+    idb('get',bl.fid).then(b=>{if(b)im.src=URL.createObjectURL(b)}).catch(()=>{});w.appendChild(im);
+  }else if(bl.type==='file'){
+    const f=document.createElement('button');f.className='fl';f.textContent='📎 '+bl.name+' ('+fmt(bl.size||0)+')';
+    f.onclick=async()=>{try{const b=await idb('get',bl.fid);if(b)await saveBlob(bl.name,b)}catch(e){toast('Gagal membuka dokumen')}};w.appendChild(f);
+  }
+  else{
+    if(bl.type==='todo'){
+      const c=document.createElement('input');c.type='checkbox';c.checked=bl.checked;
+      c.onchange=()=>{bl.checked=c.checked;w.classList.toggle('done',c.checked);save();progress()};
+      w.appendChild(c);
+    }
+    if(bl.type==='bullet'){const d=document.createElement('span');d.className='dot';d.textContent='•';w.appendChild(d)}
+    const t=document.createElement('div');t.className='txt';ce(t);t.dataset.ph=PH[bl.type];t.textContent=bl.text;if(bl.g){t.contentEditable='false';w.classList.add('g')}
+    t.oninput=()=>{bl.text=t.textContent;if(!bl.text)t.innerHTML='';save()};
+    t.onfocus=()=>active=bl.id;
+    t.addEventListener('beforeinput',e=>{
+      if(e.inputType==='insertParagraph'){
+        e.preventDefault();
+        if(!bl.text&&bl.type!=='text')convert(bl,'text');
+        else insert(mk(bl.type==='todo'||bl.type==='bullet'?bl.type:'text'),bl.id);
+      }else if(e.inputType==='deleteContentBackward'&&!t.textContent){
+        e.preventDefault();
+        if(bl.type!=='text')convert(bl,'text');
+        else if(page().blocks.length>1)removeBlock(bl.id);
+      }
+    });
+    w.appendChild(t);
+  }
+  const x=document.createElement('button');x.className='x';x.textContent='×';x.setAttribute('aria-label','Hapus blok');
+  x.onclick=()=>removeBlock(bl.id,false);w.appendChild(x);
+  return w;
+}
+function progress(){
+  const t=page().blocks.filter(b=>b.type==='todo'),d=t.filter(b=>b.checked).length;
+  $('#pt').textContent=t.length?`${d}/${t.length} selesai`:'Catatan';
+  $('#bar').style.visibility=t.length?'visible':'hidden';
+  $('#bar i').style.width=t.length?(d/t.length*100)+'%':'0';
+}
+function renderDrawer(){
+  const l=$('#list');l.innerHTML='';
+  S.pages.filter(p=>!p.date).forEach(p=>{
+    const d=document.createElement('div');d.className='pg'+(p.id===S.cur?' on':'');
+    const b=document.createElement('button');b.className='t';b.textContent='📄 '+(p.title||'Tanpa judul');
+    b.onclick=()=>{S.cur=p.id;save();render();closeDrawer()};
+    const x=document.createElement('button');x.className='x';x.textContent='×';x.setAttribute('aria-label','Hapus halaman');
+    x.onclick=()=>{
+      if(x.textContent!=='Hapus?'){x.textContent='Hapus?';x.style.cssText='width:auto;padding:0 8px;font-size:13px;opacity:1';setTimeout(renderDrawer,3000);return}
+      S.pages=S.pages.filter(q=>q.id!==p.id);
+      if(!S.pages.length)S.pages.push({id:uid(),title:'',blocks:[mk('text')]});
+      if(S.cur===p.id)S.cur=S.pages[0].id;
+      save();render();
+    };
+    d.append(b,x);l.appendChild(d);
+  });
+  renderCal();
+}
+function render(){
+  const p=page();S.cur=p.id;$('#title').value=p.title;
+  const ed=$('#editor');ed.innerHTML='';p.blocks.forEach(b=>ed.appendChild(blockEl(b)));
+  renderDrawer();progress();
+}
+function newPage(daily){
+  const d=new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  const p=daily
+    ?{id:uid(),title:'Checklist '+d,blocks:[mk('h2','Prioritas hari ini'),mk('todo'),mk('todo'),mk('todo'),mk('h2','Catatan'),mk('text')]}
+    :{id:uid(),title:'',blocks:[mk('text')]};
+  S.pages.unshift(p);S.cur=p.id;save();render();closeDrawer();
+  if(!daily)$('#title').focus();
+}
+function addType(type){
+  const cur=page().blocks.find(x=>x.id===active);
+  if(cur&&!cur.text&&TXT.includes(cur.type)&&TXT.includes(type))return convert(cur,type);
+  insert(mk(type),cur?cur.id:null);
+}
+
+[['text','Aa Teks'],['h1','H1'],['h2','H2'],['todo','☑ Checklist'],['bullet','• Daftar'],['table','▦ Tabel'],['divider','— Garis'],['image','🖼 Gambar'],['file','📎 Dokumen']].forEach(([t,l])=>{
+  const b=document.createElement('button');b.textContent=l;
+  b.onmousedown=e=>e.preventDefault();b.onclick=()=>t==='image'||t==='file'?addFile(t):addType(t);$('#tools').appendChild(b);
+});
+$('#title').oninput=e=>{page().title=e.target.value;save();renderDrawer()};
+$('#title').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();focusBlock(page().blocks[0].id)}};
+$('#menu').onclick=()=>document.body.classList.add('open');
+$('#ov').onclick=closeDrawer;
+$('#today').onclick=()=>openDate(key(new Date()));
+$('#pm').onclick=()=>{cal.m--;if(cal.m<0){cal.m=11;cal.y--}renderCal()};
+$('#nm').onclick=()=>{cal.m++;if(cal.m>11){cal.m=0;cal.y++}renderCal()};
+$('#gon').onchange=e=>{S.g.on=e.target.checked;save();gui();if(S.g.on)sync();else{setSt('Dimatikan. Jadwal yang sudah masuk tetap ada di catatan.');renderCal()}};
+$('#gurl').onchange=e=>{S.g.url=e.target.value.trim();save();sync()};
+$('#gsync').onclick=()=>sync();
+$('#exp').onclick=async()=>{try{await saveBlob('catatan-harian-'+key(new Date())+'.xlsx',xlsx(rows()));toast('Ekspor selesai')}catch(e){if(!/cancel/i.test(e&&e.message||''))toast('Ekspor gagal')}};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;const t=key(new Date());if(t!==lastDay){lastDay=t;openDate(t)}if(S.g.on&&Date.now()-(S.g.at||0)>6e5)sync()});
+$('#addPage').onclick=()=>newPage(false);
+$('#theme').onclick=()=>{S.theme=S.theme==='dark'?'light':'dark';save();applyTheme()};
+applyTheme();gui();openDate(key(new Date()));sync();
+</script>
+</body>
+</html>
